@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard - ShopEase</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="brand">🛍️ ShopEase</a>
+  <div class="links" id="nav-links"></div>
+</nav>
+
+<div class="container">
+  <h1>Admin Dashboard</h1>
+  <div id="access-msg"></div>
+
+  <div id="admin-panel" style="display:none;">
+    <h2>Add New Product</h2>
+    <form id="product-form" style="max-width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div><label>Name</label><input type="text" id="p-name" required></div>
+      <div><label>Category</label><input type="text" id="p-category" placeholder="e.g. electronics"></div>
+      <div><label>Price ($)</label><input type="number" id="p-price" step="0.01" min="0" required></div>
+      <div><label>Stock</label><input type="number" id="p-stock" min="0" required></div>
+      <div style="grid-column:1/-1;"><label>Image URL</label><input type="text" id="p-image" placeholder="https://..."></div>
+      <div style="grid-column:1/-1;"><label>Description</label><textarea id="p-description" rows="2"></textarea></div>
+      <div style="grid-column:1/-1;"><button class="btn" type="submit">Add Product</button></div>
+    </form>
+    <div id="product-msg"></div>
+
+    <h2 style="margin-top:36px;">Manage Products</h2>
+    <table id="products-table">
+      <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <h2 style="margin-top:36px;">All Orders</h2>
+    <table id="orders-table">
+      <thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Status</th><th>Update</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+<script>
+const user = DB.getSession();
+if (!user || user.role !== 'admin') {
+  document.getElementById('access-msg').innerHTML = '<p class="msg error">Access denied. Admins only. <a href="login.html">Login as admin</a></p>';
+} else {
+  document.getElementById('admin-panel').style.display = 'block';
+  loadProducts();
+  loadOrders();
+}
+
+function loadProducts() {
+  const tbody = document.querySelector('#products-table tbody');
+  const products = DB.getProducts();
+  if (products.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5">No products yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = products.map(p => `
+    <tr>
+      <td>${p.name}</td>
+      <td>${p.category}</td>
+      <td>$${p.price.toFixed(2)}</td>
+      <td>${p.stock}</td>
+      <td>
+        <button class="btn secondary" onclick="editStock('${p._id}', ${p.stock})">Edit Stock</button>
+        <button class="btn danger" onclick="deleteProduct('${p._id}')">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('product-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('product-msg');
+  const body = {
+    name: document.getElementById('p-name').value,
+    category: document.getElementById('p-category').value || 'general',
+    price: document.getElementById('p-price').value,
+    stock: document.getElementById('p-stock').value,
+    image: document.getElementById('p-image').value || undefined,
+    description: document.getElementById('p-description').value,
+  };
+  try {
+    DB.addProduct(body);
+    msg.innerHTML = '<p class="msg success">Product added!</p>';
+    document.getElementById('product-form').reset();
+    loadProducts();
+  } catch (err) {
+    msg.innerHTML = `<p class="msg error">${err.message}</p>`;
+  }
+});
+
+function editStock(id, currentStock) {
+  const newStock = prompt('Enter new stock quantity:', currentStock);
+  if (newStock === null) return;
+  try {
+    DB.updateProduct(id, { stock: parseInt(newStock) });
+    loadProducts();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+function deleteProduct(id) {
+  if (!confirm('Delete this product?')) return;
+  DB.deleteProduct(id);
+  loadProducts();
+}
+
+function loadOrders() {
+  const tbody = document.querySelector('#orders-table tbody');
+  const orders = DB.getAllOrders();
+  if (orders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5">No orders yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = orders.map(o => `
+    <tr>
+      <td>#${o._id.slice(-6).toUpperCase()}</td>
+      <td>${o.userName || 'Unknown'}</td>
+      <td>$${o.totalAmount.toFixed(2)}</td>
+      <td><span class="badge ${o.status}">${o.status}</span></td>
+      <td>
+        <select onchange="updateStatus('${o._id}', this.value)">
+          ${['pending','processing','shipped','delivered','cancelled'].map(s =>
+            `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function updateStatus(id, status) {
+  DB.updateOrderStatus(id, status);
+  loadOrders();
+}
+</script>
+</body>
+</html>

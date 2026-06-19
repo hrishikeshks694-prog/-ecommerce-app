@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cart - ShopEase</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="brand">🛍️ ShopEase</a>
+  <div class="links" id="nav-links"></div>
+</nav>
+
+<div class="container">
+  <h1>Your Cart</h1>
+  <div id="cart-items"></div>
+  <div id="cart-total"></div>
+  <button class="btn block" id="checkout-btn" style="margin-top:16px;max-width:300px;">Proceed to Checkout</button>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+<script>
+function renderCart() {
+  const cart = getCart();
+  const container = document.getElementById('cart-items');
+  const totalEl = document.getElementById('cart-total');
+
+  if (cart.length === 0) {
+    container.innerHTML = '<p class="empty">Your cart is empty.</p>';
+    totalEl.innerHTML = '';
+    document.getElementById('checkout-btn').style.display = 'none';
+    return;
+  }
+
+  container.innerHTML = cart.map(item => `
+    <div class="cart-row">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="${item.image}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;">
+        <div>
+          <strong>${item.name}</strong><br>
+          <span style="color:#64748b;">$${item.price.toFixed(2)} each</span>
+        </div>
+      </div>
+      <div class="qty-controls">
+        <button onclick="changeQty('${item.productId}', ${item.quantity - 1})">-</button>
+        <span>${item.quantity}</span>
+        <button onclick="changeQty('${item.productId}', ${item.quantity + 1})">+</button>
+        <button class="btn danger" style="margin-left:14px;" onclick="changeQty('${item.productId}', 0)">Remove</button>
+      </div>
+    </div>
+  `).join('');
+
+  totalEl.innerHTML = `<div class="total-row"><span>Total</span><span>$${cartTotal().toFixed(2)}</span></div>`;
+  document.getElementById('checkout-btn').style.display = 'block';
+}
+
+function changeQty(productId, qty) {
+  updateCartQty(productId, qty);
+  renderCart();
+}
+
+document.getElementById('checkout-btn').addEventListener('click', () => {
+  if (!DB.getSession()) {
+    alert('Please login to checkout.');
+    window.location.href = 'login.html';
+    return;
+  }
+  window.location.href = 'checkout.html';
+});
+
+renderCart();
+</script>
+</body>
+</html>

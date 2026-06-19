@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopEase - Product Catalog</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="brand">🛍️ ShopEase</a>
+  <div class="links" id="nav-links"></div>
+</nav>
+
+<div class="container">
+  <h1>Product Catalog</h1>
+  <input type="text" id="search" placeholder="Search products..." style="max-width:300px;margin-bottom:20px;">
+  <div id="products" class="grid"></div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+<script>
+function loadProducts(query = '') {
+  const container = document.getElementById('products');
+  const products = DB.getProducts(query);
+  if (products.length === 0) {
+    container.innerHTML = '<p class="empty">No products found.</p>';
+    return;
+  }
+  container.innerHTML = products.map(p => `
+    <div class="card">
+      <img src="${p.image}" alt="${p.name}">
+      <h3>${p.name}</h3>
+      <p>${p.description}</p>
+      <p class="price">$${p.price.toFixed(2)}</p>
+      <p>${p.stock > 0 ? `In stock: ${p.stock}` : '<span style="color:#dc2626">Out of stock</span>'}</p>
+      <button class="btn block" ${p.stock <= 0 ? 'disabled' : ''} onclick='addProductToCart("${p._id}")'>
+        Add to Cart
+      </button>
+    </div>
+  `).join('');
+}
+
+function addProductToCart(id) {
+  const product = DB.getProduct(id);
+  addToCart(product, 1);
+  alert(product.name + ' added to cart');
+}
+
+document.getElementById('search').addEventListener('input', (e) => loadProducts(e.target.value));
+loadProducts();
+</script>
+</body>
+</html>

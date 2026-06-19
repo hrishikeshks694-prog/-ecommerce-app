@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Orders - ShopEase</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="brand">🛍️ ShopEase</a>
+  <div class="links" id="nav-links"></div>
+</nav>
+
+<div class="container">
+  <h1>My Orders</h1>
+  <div id="orders-container"></div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+<script>
+if (!DB.getSession()) window.location.href = 'login.html';
+
+function loadOrders() {
+  const container = document.getElementById('orders-container');
+  const orders = DB.getMyOrders();
+  if (orders.length === 0) {
+    container.innerHTML = '<p class="empty">You have no orders yet.</p>';
+    return;
+  }
+  container.innerHTML = orders.map(o => `
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Order #${o._id.slice(-6).toUpperCase()}</strong>
+        <span class="badge ${o.status}">${o.status}</span>
+      </div>
+      <p style="color:#64748b;font-size:13px;">Placed on ${new Date(o.createdAt).toLocaleString()}</p>
+      <ul>
+        ${o.items.map(i => `<li>${i.quantity} x ${i.name} — $${(i.price * i.quantity).toFixed(2)}</li>`).join('')}
+      </ul>
+      <p><strong>Total: $${o.totalAmount.toFixed(2)}</strong></p>
+      <p style="color:#64748b;font-size:13px;">Shipping to: ${o.shippingAddress || 'N/A'}</p>
+    </div>
+  `).join('');
+}
+loadOrders();
+</script>
+</body>
+</html>

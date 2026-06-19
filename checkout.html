@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout - ShopEase</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="brand">🛍️ ShopEase</a>
+  <div class="links" id="nav-links"></div>
+</nav>
+
+<div class="container">
+  <form id="checkout-form">
+    <h2>Checkout</h2>
+    <div id="msg"></div>
+    <div id="summary" style="margin-bottom:16px;font-size:14px;color:#64748b;"></div>
+    <label>Shipping Address</label>
+    <textarea id="address" rows="3" required placeholder="Enter your full shipping address"></textarea>
+    <button class="btn block" type="submit">Place Order</button>
+  </form>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+<script>
+if (!DB.getSession()) window.location.href = 'login.html';
+
+const cart = getCart();
+if (cart.length === 0) {
+  document.getElementById('checkout-form').innerHTML = '<p class="empty">Your cart is empty.</p>';
+} else {
+  document.getElementById('summary').innerHTML =
+    cart.map(i => `${i.quantity} x ${i.name} — $${(i.price * i.quantity).toFixed(2)}`).join('<br>') +
+    `<br><strong>Total: $${cartTotal().toFixed(2)}</strong>`;
+}
+
+document.getElementById('checkout-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const address = document.getElementById('address').value;
+  const msg = document.getElementById('msg');
+  try {
+    const items = getCart().map(i => ({ productId: i.productId, quantity: i.quantity }));
+    DB.createOrder(items, address);
+    clearCart();
+    msg.innerHTML = '<p class="msg success">Order placed successfully!</p>';
+    setTimeout(() => window.location.href = 'orders.html', 1200);
+  } catch (err) {
+    msg.innerHTML = `<p class="msg error">${err.message}</p>`;
+  }
+});
+</script>
+</body>
+</html>
